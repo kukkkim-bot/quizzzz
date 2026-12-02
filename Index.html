@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+  :root {
+    --bg: #eef2f0;
+    --card: #ffffff;
+    --ink: #1c2b24;
+    --sub: #5f6d66;
+    --line: #d5ddd8;
+    --strap: #2f6fb5;
+    --ok: #1e7a4a;
+    --ok-bg: #dff1e6;
+    --miss: #c4362b;
+    --miss-bg: #fbe4e1;
+    --shade: rgba(20, 30, 25, .45);
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #151b18;
+      --card: #1f2723;
+      --ink: #eef3f0;
+      --sub: #9aa8a1;
+      --line: #34403a;
+      --strap: #6ea6e8;
+      --ok: #5ccc8b;
+      --ok-bg: #18342a;
+      --miss: #ff7a6e;
+      --miss-bg: #3d1f1c;
+      --shade: rgba(0, 0, 0, .6);
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 18px 14px 64px; }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+  h1 { font-size: 22px; line-height: 1.25; margin: 0; letter-spacing: -0.02em; }
+  h2 { font-size: 15px; color: var(--sub); font-weight: 600; margin: 26px 0 10px; }
+  .count { font-size: 15px; color: var(--sub); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .hint { font-size: 16px; color: var(--sub); margin: 4px 0 14px; }
+
+  /* 이름표 버튼 */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; }
+  .tag {
+    position: relative; overflow: hidden;
+    border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    border-radius: 10px; padding: 18px 6px 12px; min-height: 76px;
+    font: inherit; font-size: 18px; font-weight: 700; text-align: center; cursor: pointer;
+  }
+  .tag::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 7px; background: var(--strap); }
+  .tag small { display: block; font-size: 12px; font-weight: 500; color: var(--sub); margin-bottom: 3px; }
+  .tag .t { margin: 3px 0 0; font-variant-numeric: tabular-nums; }
+  .tag.done { background: var(--ok-bg); border-color: transparent; color: var(--ok); }
+  .tag.done::before { background: var(--ok); }
+  .tag.done small { color: var(--ok); }
+  .tag.miss { background: var(--miss-bg); border-color: transparent; color: var(--miss); }
+  .tag.miss::before { background: var(--miss); }
+  .tag.miss small { color: var(--miss); }
+  .tag:active { transform: scale(.97); }
+  .tag:focus-visible, .btn:focus-visible, .card:focus-visible { outline: 3px solid var(--strap); outline-offset: 2px; }
+
+  .status { border-radius: 12px; padding: 18px 18px 14px; margin-bottom: 4px; }
+  .status.miss { background: var(--miss-bg); color: var(--miss); }
+  .status.ok { background: var(--ok-bg); color: var(--ok); }
+  .status .big { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; }
+  .status .sync { font-size: 13px; margin-top: 4px; opacity: .85; }
+  .status .sync.stale { font-weight: 700; }
+
+  .banner { background: var(--ok-bg); color: var(--ok); border-radius: 12px; padding: 18px; margin-bottom: 18px; }
+  .banner .big { font-size: 26px; font-weight: 800; margin-bottom: 4px; }
+  .linkbtn { background: none; border: 0; padding: 10px 0 0; color: inherit; font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    border-radius: 10px; padding: 13px 16px; font: inherit; font-size: 16px; font-weight: 600;
+    text-decoration: none; cursor: pointer;
+  }
+  .btn.primary { background: var(--strap); border-color: var(--strap); color: #fff; }
+  .btn.danger { background: var(--miss); border-color: var(--miss); color: #fff; }
+  .btn:disabled { opacity: .6; }
+  .tools { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
+  .tools .btn { flex: 1 1 160px; }
+
+  .card { display: block; background: var(--card); color: var(--ink); text-decoration: none; border: 1px solid var(--line); border-left: 6px solid var(--ok); border-radius: 10px; padding: 14px 16px; margin-bottom: 10px; }
+  .card.miss { border-left-color: var(--miss); }
+  .card-top { display: flex; justify-content: space-between; gap: 10px; font-size: 18px; }
+  .card-top span { font-weight: 700; color: var(--ok); }
+  .card.miss .card-top span { color: var(--miss); }
+  .card-names { font-size: 14px; color: var(--sub); margin-top: 6px; line-height: 1.5; }
+
+  .pinbox { display: flex; gap: 10px; margin-top: 8px; }
+  .pinbox input { flex: 1; min-width: 0; font: inherit; font-size: 20px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+  .small-link { display: block; margin: 28px auto 0; background: none; border: 0; color: var(--sub); font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; }
+  button.card { width: 100%; text-align: left; font: inherit; cursor: pointer; }
+  .back { display: inline-flex; align-items: center; gap: 4px; background: none; border: 0; padding: 6px 0; margin: 0 0 8px; color: var(--strap); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+  .overlay { position: fixed; inset: 0; background: var(--shade); display: flex; align-items: flex-end; justify-content: center; z-index: 20; }
+  .overlay[hidden] { display: none; }
+  .sheet { background: var(--card); width: 100%; max-width: 480px; border-radius: 18px 18px 0 0; padding: 26px 20px calc(20px + env(safe-area-inset-bottom, 0px)); }
+  @media (min-width: 600px) { .overlay { align-items: center; } .sheet { border-radius: 18px; } }
+  .m-title { font-size: 26px; font-weight: 800; text-align: center; }
+  .m-sub { font-size: 16px; color: var(--sub); text-align: center; margin: 8px 0 22px; }
+  .m-btns { display: flex; gap: 10px; }
+  .m-btns .btn { flex: 1; padding: 16px; font-size: 17px; }
+
+  .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 20px); background: var(--ink); color: var(--bg); padding: 12px 18px; border-radius: 10px; font-size: 15px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 30; max-width: 90vw; text-align: center; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  @media (prefers-reduced-motion: reduce) { .toast { transition: none; } .tag:active { transform: none; } }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><p class="hint">명단을 불러오는 중…</p></div>
+
+<div class="overlay" id="modal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="m-title" id="mTitle"></div>
+    <div class="m-sub" id="mSub"></div>
+    <div class="m-btns">
+      <button class="btn" id="mNo">닫기</button>
+      <button class="btn primary" id="mYes">확인</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const B = <?!= boot ?>;
+const app = document.getElementById('app');
+let roster = [];
+let modalOpen = false;
+let inflight = false;
+let lastSync = '';
+let view = '';
+let cls = 0;
+let PIN = B.pin || '';
+
+// ---------- 공통 ----------
+function run(fn, ...args) {
+  return new Promise((resolve, reject) => {
+    google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fn](...args);
+  });
+}
+async function runRetry(fn, ...args) {
+  let err;
+  for (let i = 0; i < 3; i++) {
+    try { return await run(fn, ...args); }
+    catch (e) {
+      err = e;
+      if (/명단|비밀번호|올바르지|찾을 수/.test(String(e && e.message))) break;
+      await new Promise(r => setTimeout(r, 800 * (i + 1)));
+    }
+  }
+  throw err;
+}
+function msg(e) {
+  const m = e && e.message ? String(e.message).replace(/^.*Error:\s*/, '') : '';
+  return m || '인터넷 연결이 불안정해요. 잠시 후 다시 눌러 주세요.';
+}
+function isPinError(e) { return /비밀번호/.test(String(e && e.message)); }
+function el(tag, c, text) {
+  const e = document.createElement(tag);
+  if (c) e.className = c;
+  if (text != null) e.textContent = text;
+  return e;
+}
+function now() {
+  return new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+function toast(t) {
+  const x = document.getElementById('toast');
+  x.textContent = t;
+  x.classList.add('show');
+  clearTimeout(toast.h);
+  toast.h = setTimeout(() => x.classList.remove('show'), 2400);
+}
+function ask(title, sub, yesText, onYes, danger) {
+  const m = document.getElementById('modal');
+  const yes = document.getElementById('mYes');
+  document.getElementById('mTitle').textContent = title;
+  document.getElementById('mSub').textContent = sub || '';
+  yes.textContent = yesText;
+  yes.className = 'btn ' + (danger ? 'danger' : 'primary');
+  yes.disabled = false;
+  m.hidden = false;
+  modalOpen = true;
+  const close = () => { m.hidden = true; modalOpen = false; };
+  document.getElementById('mNo').onclick = close;
+  m.onclick = e => { if (e.target === m) close(); };
+  yes.onclick = async () => {
+    yes.disabled = true;
+    yes.textContent = '처리하는 중…';
+    try { await onYes(); } catch (e) { toast(msg(e)); }
+    close();
+  };
+  yes.focus();
+}
+function head(title, right) {
+  const h = el('header');
+  h.append(el('h1', null, title));
+  if (right) h.append(el('span', 'count', right));
+  return h;
+}
+function tagBtn(s, c, extra) {
+  const b = el('button', 'tag ' + (c || ''));
+  b.append(el('small', null, s.no + '번'), el('span', null, s.name));
+  if (extra) b.append(el('small', 't', extra));
+  return b;
+}
+function showError(e, retry) {
+  app.innerHTML = '';
+  app.append(el('p', 'hint', msg(e)));
+  const r = el('button', 'btn primary', '다시 불러오기');
+  r.onclick = retry;
+  app.append(r);
+}
+function markStale() {
+  const s = document.querySelector('.sync');
+  if (s) { s.textContent = lastSync + ' 기준 · 연결이 끊겨 갱신하지 못했어요'; s.classList.add('stale'); }
+}
+function validClass(c) { return c >= 1 && c <= B.classCount; }
+
+// ---------- 교사 비밀번호 ----------
+function savedPin() { try { return localStorage.getItem('att-pin') || ''; } catch (e) { return ''; } }
+function storePin(p) { try { p ? localStorage.setItem('att-pin', p) : localStorage.removeItem('att-pin'); } catch (e) {} }
+function needPin(next) { next(); }
+function askPin(next, wrong) {
+  view = 'pin';
+  app.innerHTML = '';
+  app.append(head('교사용 화면'));
+  app.append(el('p', 'hint', wrong ? '비밀번호가 맞지 않아요. 다시 입력해 주세요.' : '교사용 비밀번호를 입력해 주세요.'));
+  const box = el('div', 'pinbox');
+  const input = el('input');
+  input.type = 'password';
+  input.autocomplete = 'off';
+  const go = el('button', 'btn primary', '확인');
+  const submit = () => {
+    const v = input.value.trim();
+    if (!v) { input.focus(); return; }
+    PIN = v;
+    storePin(v);
+    next();
+  };
+  go.onclick = submit;
+  input.onkeydown = e => { if (e.key === 'Enter') submit(); };
+  box.append(input, go);
+  app.append(box);
+  input.focus();
+}
+function pinFailed(retry) {
+  PIN = '';
+  storePin('');
+  askPin(retry, true);
+}
+
+// ---------- 학생 화면 ----------
+function key() { return 'att-' + B.grade + '-' + cls; }
+function getMine() { try { return JSON.parse(localStorage.getItem(key()) || 'null'); } catch (e) { return null; } }
+function setMine(v) { try { v ? localStorage.setItem(key(), JSON.stringify(v)) : localStorage.removeItem(key()); } catch (e) {} }
+
+function openStudent(c) {
+  cls = c;
+  view = 'student';
+  app.innerHTML = '';
+  app.append(el('p', 'hint', '명단을 불러오는 중…'));
+  loadStudent();
+}
+async function loadStudent() {
+  try { roster = await runRetry('getRoster', cls); renderStudent(); }
+  catch (e) { showError(e, loadStudent); }
+}
+function renderStudent() {
+  app.innerHTML = '';
+  const done = roster.filter(s => s.done).length;
+  const back = el('button', 'back', '‹ 반 다시 고르기');
+  back.onclick = () => { window.scrollTo(0, 0); renderPicker(); };
+  app.append(back);
+  app.append(head(B.grade + '-' + cls + '반 출석체크', done + ' / ' + roster.length + '명'));
+
+  const mine = getMine();
+  const me = mine && roster.find(s => s.row === mine.row && s.name === mine.name);
+  if (me && me.done) {
+    const card = el('div', 'banner');
+    card.append(el('div', 'big', '✓ ' + me.name + ' 출석 완료'), el('div', null, '선생님 화면에 표시됐어요.'));
+    const undo = el('button', 'linkbtn', '다른 이름을 잘못 눌렀어요');
+    undo.onclick = () => ask(me.name + ' 출석 취소', '내 이름이 아닌데 잘못 눌렀을 때만 취소하세요.', '출석 취소', async () => {
+      roster = await runRetry('cancelCheck', cls, me.row, me.name);
+      setMine(null);
+      renderStudent();
+      toast('출석을 취소했어요. 내 이름을 다시 눌러 주세요.');
+    }, true);
+    card.append(undo);
+    app.append(card);
+  } else {
+    app.append(el('p', 'hint', '내 이름을 찾아 한 번 눌러 주세요.'));
+  }
+
+  const g = el('div', 'grid');
+  roster.forEach(s => {
+    const b = tagBtn(s, s.done ? 'done' : '');
+    b.onclick = () => {
+      if (s.done) { toast(s.name + ' 학생은 이미 출석했어요.'); return; }
+      ask(s.no + '번 ' + s.name, '내 이름이 맞나요?', '네, 출석', async () => {
+        roster = await runRetry('checkIn', cls, s.row, s.name);
+        setMine({ row: s.row, name: s.name });
+        renderStudent();
+        window.scrollTo(0, 0);
+        toast('출석 완료!');
+      });
+    };
+    g.append(b);
+  });
+  app.append(g);
+
+  const tools = el('div', 'tools');
+  const r = el('button', 'btn', '새로고침');
+  r.onclick = loadStudent;
+  tools.append(r);
+  app.append(tools);
+}
+
+// ---------- 교사 화면 (반별) ----------
+function openTeacher(c) {
+  cls = c;
+  view = 'teacher';
+  app.innerHTML = '';
+  app.append(el('p', 'hint', '불러오는 중…'));
+  window.scrollTo(0, 0);
+  loadTeacher();
+}
+async function loadTeacher(quiet) {
+  if (inflight) return;
+  inflight = true;
+  try { roster = await run('teacherStatus', cls, PIN); lastSync = now(); if (view === 'teacher') renderTeacher(); }
+  catch (e) {
+    if (isPinError(e)) pinFailed(() => openTeacher(cls));
+    else if (quiet) markStale();
+    else showError(e, () => loadTeacher());
+  }
+  finally { inflight = false; }
+}
+function renderTeacher() {
+  const y = window.scrollY;
+  app.innerHTML = '';
+  const miss = roster.filter(s => !s.time);
+  const ok = roster.filter(s => s.time);
+  app.append(head(B.grade + '-' + cls + '반 교사용', ok.length + ' / ' + roster.length + '명'));
+
+  const st = el('div', 'status ' + (miss.length ? 'miss' : 'ok'));
+  st.append(el('div', 'big', miss.length ? '미도착 ' + miss.length + '명' : '전원 도착'));
+  st.append(el('div', 'sync', lastSync + ' 기준 · 5초마다 자동 갱신'));
+  app.append(st);
+
+  const toggle = async s => {
+    roster = await runRetry('teacherToggle', cls, s.row, s.name, PIN);
+    lastSync = now();
+    renderTeacher();
+  };
+
+  if (miss.length) {
+    app.append(el('h2', null, '아직 안 온 학생 (눌러서 직접 도착 처리)'));
+    const g = el('div', 'grid');
+    miss.forEach(s => {
+      const b = tagBtn(s, 'miss');
+      b.onclick = () => ask(s.no + '번 ' + s.name, '선생님이 직접 도착 처리할까요?', '도착 처리', () => toggle(s));
+      g.append(b);
+    });
+    app.append(g);
+  }
+  if (ok.length) {
+    app.append(el('h2', null, '도착한 학생'));
+    const g = el('div', 'grid');
+    ok.forEach(s => {
+      const b = tagBtn(s, 'done', s.time);
+      b.onclick = () => ask(s.no + '번 ' + s.name, '도착 표시를 지울까요?', '도착 취소', () => toggle(s), true);
+      g.append(b);
+    });
+    app.append(g);
+  }
+
+  const tools = el('div', 'tools');
+  const reset = el('button', 'btn danger', '출석 초기화');
+  reset.onclick = () => ask('출석 초기화', '다음 집합 전에 모든 체크를 지웁니다. 되돌릴 수 없어요.', '초기화', async () => {
+    roster = await runRetry('teacherReset', cls, PIN);
+    lastSync = now();
+    renderTeacher();
+    toast('초기화했어요. 학생들에게 다시 체크하라고 알려 주세요.');
+  }, true);
+  const all = el('button', 'btn', '학년 전체 현황');
+  all.onclick = openOverview;
+  tools.append(reset, all);
+  app.append(tools);
+  window.scrollTo(0, y);
+}
+
+// ---------- 학년 전체 현황 ----------
+function openOverview() {
+  view = 'overview';
+  app.innerHTML = '';
+  app.append(el('p', 'hint', '불러오는 중…'));
+  window.scrollTo(0, 0);
+  loadOverview();
+}
+async function loadOverview(quiet) {
+  if (inflight) return;
+  inflight = true;
+  try { const d = await run('teacherOverview', PIN); lastSync = now(); if (view === 'overview') renderOverview(d); }
+  catch (e) {
+    if (isPinError(e)) pinFailed(openOverview);
+    else if (quiet) markStale();
+    else showError(e, () => loadOverview());
+  }
+  finally { inflight = false; }
+}
+function renderOverview(data) {
+  const y = window.scrollY;
+  app.innerHTML = '';
+  const total = data.reduce((a, d) => a + d.total, 0);
+  const done = data.reduce((a, d) => a + d.done, 0);
+  app.append(head(B.grade + '학년 전체 현황', done + ' / ' + total + '명'));
+  const st = el('div', 'status ' + (total - done ? 'miss' : 'ok'));
+  st.append(el('div', 'big', total - done ? '미도착 ' + (total - done) + '명' : '전원 도착'));
+  st.append(el('div', 'sync', lastSync + ' 기준 · 10초마다 자동 갱신'));
+  app.append(st);
+  app.append(el('h2', null, '반을 누르면 반별 화면으로 이동해요'));
+  data.forEach(d => {
+    const a = el('button', 'card' + (d.missing.length ? ' miss' : ''));
+    a.onclick = () => openTeacher(d.c);
+    const top = el('div', 'card-top');
+    top.append(el('strong', null, B.grade + '-' + d.c + '반'), el('span', null, d.missing.length ? '미도착 ' + d.missing.length + '명' : '전원 도착'));
+    a.append(top);
+    if (d.missing.length) a.append(el('div', 'card-names', d.missing.join(', ')));
+    app.append(a);
+  });
+  window.scrollTo(0, y);
+}
+
+// ---------- 반 고르기 ----------
+function renderPicker() {
+  view = 'picker';
+  app.innerHTML = '';
+  app.append(head(B.grade + '학년 출석체크'));
+  app.append(el('p', 'hint', '우리 반을 골라 주세요.'));
+  const g = el('div', 'grid');
+  for (let c = 1; c <= B.classCount; c++) {
+    const b = el('button', 'tag', B.grade + '-' + c + '반');
+    b.onclick = () => openStudent(c);
+    g.append(b);
+  }
+  app.append(g);
+}
+
+// ---------- 자동 갱신 ----------
+let tick = 0;
+function refreshQuiet() {
+  if (document.hidden || modalOpen) return;
+  if (view === 'teacher') loadTeacher(true);
+  else if (view === 'overview') loadOverview(true);
+}
+setInterval(() => {
+  tick++;
+  if (view === 'teacher' || (view === 'overview' && tick % 2 === 0)) refreshQuiet();
+}, 5000);
+document.addEventListener('visibilitychange', refreshQuiet);
+
+// ---------- 시작: 주소의 #5, #t5, #t 를 읽음 ----------
+function route(hash) {
+  const h = String(hash || '').replace(/^#/, '').trim().toLowerCase();
+  let m;
+  if (B.c && validClass(B.c)) return B.teacher ? openTeacher(B.c) : openStudent(B.c);
+  if (B.teacher) return openOverview();
+  if ((m = h.match(/^(\d{1,2})$/)) && validClass(+m[1])) return openStudent(+m[1]);
+  if ((m = h.match(/^t(\d{1,2})$/)) && validClass(+m[1])) return needPin(() => openTeacher(+m[1]));
+  if (h === 't') return needPin(openOverview);
+  renderPicker();
+}
+if (B.c || B.teacher) {
+  route('');
+} else {
+  try { google.script.url.getLocation(loc => route(loc && loc.hash)); }
+  catch (e) { renderPicker(); }
+}
+
+</script>
+</body>
+</html>
